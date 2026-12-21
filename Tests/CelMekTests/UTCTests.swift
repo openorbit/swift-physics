@@ -74,4 +74,18 @@ import CelMek
       try LeapSecondTable(iersData: "41317.5 1 1 1972 10",validUntilModifiedJulianDay: 41400,version: "bad",source: "test")
     }
   }
+  @Test func continuousUTCPost2027() throws {
+    let cont = LeapSecondTable.continuousUTC
+    // Historical schedule matches IERS Bulletin C 72
+    #expect(cont.entries == LeapSecondTable.iersBulletinC72.entries)
+    // Post-expiry dates (2027-06-28 = MJD 61584, 2035-06-15 = MJD 64493, 2050-01-01 = MJD 69807)
+    for mjd: Int64 in [61545, 61584, 64493, 69807, 88069] {
+      #expect(try cont.taiMinusUTC(on: mjd) == 37)
+      #expect(try cont.dayLength(on: mjd) == 86400)
+      let original = try utc(mjd, 43200.5)
+      let restored = try Epoch(utc: original, using: cont).utc(using: cont)
+      #expect(restored.modifiedJulianDay == mjd)
+      #expect(abs(restored.secondOfDay.seconds - 43200.5) < 1e-11)
+    }
+  }
 }
