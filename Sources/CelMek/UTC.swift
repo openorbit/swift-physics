@@ -132,15 +132,28 @@ public struct LeapSecondTable: Sendable {
     return try nominal.advanced(by: Duration(wholeSeconds: Int64(offset)+32, fractionalSecond: 0.184))
   }
 
+  /// Historical post-1971 leap-second schedule (1972-01-01 through 2017-01-01, TAI−UTC = 10…37 s).
+  private static let historicalEntries: [Entry] = zip(
+    [41317,41499,41683,42048,42413,42778,43144,43509,43874,44239,
+     44786,45151,45516,46247,47161,47892,48257,48804,49169,49534,
+     50083,50630,51179,53736,54832,56109,57204,57754], 10...37
+  ).map { Entry(effectiveModifiedJulianDay: Int64($0.0), taiMinusUTC: $0.1) }
+
   /// Frozen IERS Bulletin C 72 snapshot, July 2026; strict expiry at 2027-06-28.
   /// No automatic network access. Replace/inject a table to extend coverage.
   public static let iersBulletinC72: LeapSecondTable = try! LeapSecondTable(
-    entries: zip([41317,41499,41683,42048,42413,42778,43144,43509,43874,44239,
-                  44786,45151,45516,46247,47161,47892,48257,48804,49169,49534,
-                  50083,50630,51179,53736,54832,56109,57204,57754], 10...37)
-      .map { Entry(effectiveModifiedJulianDay: Int64($0.0), taiMinusUTC: $0.1) },
+    entries: historicalEntries,
     validUntilModifiedJulianDay: 61584, version: "IERS Bulletin C 72 (2026-07)",
     source: "https://hpiers.obspm.fr/iers/bul/bulc/Leap_Second.dat")
+
+  /// Continuous UTC schedule reflecting the 28th CGPM (October 2026) resolution
+  /// abolishing regular leap seconds (effective 2027-05-20, expanding |UTC−UT1|
+  /// tolerance to 3,600 s). Retains all 27 historical leap seconds (1972–2017)
+  /// and holds TAI−UTC = 37 s continuously through 2200-01-01 (MJD 124594).
+  public static let continuousUTC: LeapSecondTable = try! LeapSecondTable(
+    entries: historicalEntries,
+    validUntilModifiedJulianDay: 124594, version: "CGPM-28 Continuous UTC (2026-10)",
+    source: "28th CGPM Resolution on Continuous UTC (BIPM, Oct 2026; effective 2027-05-20)")
 }
 
 extension Epoch {
